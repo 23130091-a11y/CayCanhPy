@@ -40,4 +40,19 @@ dependencies {
     testImplementation libs.junit
     androidTestImplementation libs.ext.junit
     androidTestImplementation libs.espresso.core
+
+    var camerax_version = "1.3.4" // Khai báo phiên bản
+
+    // Các thư viện cốt lõi của CameraX
+    implementation("androidx.camera:camera-core:${camerax_version}")
+    implementation("androidx.camera:camera-camera2:${camerax_version}")
+
+    // Giúp CameraX tự động quản lý theo vòng đời của Activity/Fragment
+    implementation("androidx.camera:camera-lifecycle:${camerax_version}")
+
+    // Các thành phần View như PreviewView (để hiển thị màn hình camera)
+    implementation("androidx.camera:camera-view:${camerax_version}")
+
+    // (Tùy chọn) Dùng các tính năng mở rộng như Portrait, HDR
+    implementation("androidx.camera:camera-extensions:${camerax_version}")
 }

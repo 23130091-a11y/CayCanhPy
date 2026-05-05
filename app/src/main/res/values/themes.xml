@@ -6,4 +6,12 @@
     </style>
 
     <style name="Theme.CayCanhPy" parent="Base.Theme.CayCanhPy" />
+
+    <style name="CustomTextStyle" >
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/text_color</item>
+        <item name="android:layout_gravity">center_horizontal</item>
+        <item name="android:textSize">20sp</item>
+    </style>
 </resources>
