@@ -2,12 +2,17 @@ package com.example.caycanhpy;
 
 import android.Manifest;
 import android.content.ContentValues;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.MediaStore;
 import android.util.Log;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.camera.core.CameraSelector;
@@ -24,9 +29,17 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.google.common.util.concurrent.ListenableFuture;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+
 public class MainActivity extends AppCompatActivity {
     private PreviewView previewView;
     private ImageCapture imageCapture;
+
+    // đăng ký bộ lắng nghe sự kiện chọn ảnh từ thư viện
+    private ActivityResultLauncher<String> pickImageLauncher;
 
     private String[] REQUIRED_PERMISSIONS = (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU)
             ? new String[]{Manifest.permission.CAMERA, Manifest.permission.READ_MEDIA_IMAGES}
@@ -45,6 +58,9 @@ public class MainActivity extends AppCompatActivity {
 
         previewView = findViewById(R.id.viewFinder);
 
+        // khởi tạo bộ công cụ chọn ảnh từ máy
+        initPhotoPicker();
+
         // Kiểm tra quyền và mở Camera
         if (allPermissionsGranted()) {
             startCamera();
@@ -53,7 +69,56 @@ public class MainActivity extends AppCompatActivity {
             ActivityCompat.requestPermissions(this, REQUIRED_PERMISSIONS, 10);
         }
 
-        findViewById(R.id.btnCapture).setOnClickListener(v -> takePhoto());
+        // chụp
+        findViewById(R.id.btnCapture).setOnClickListener(v -> {
+            takePhoto();
+        });
+
+        // upload
+        findViewById(R.id.button).setOnClickListener(v -> {
+            pickImageLauncher.launch("image/*");
+        });
+    }
+
+    private void initPhotoPicker() {
+        pickImageLauncher = registerForActivityResult(
+                new ActivityResultContracts.GetContent(),
+                uri -> {
+                    if(uri != null) {
+                        File seleFile = convertUriToFile(uri);
+                        if(seleFile != null && seleFile.exists()) {
+                            Intent intent = new Intent(MainActivity.this, ResultActivity.class);
+                            intent.putExtra("FILE_PATH", seleFile.getAbsolutePath());
+                            startActivity(intent);
+                        } else {
+                            Toast.makeText(this, "Không thể xử lý file ảnh đã chọn!", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                }
+        );
+    }
+
+    private File convertUriToFile(Uri uri) {
+        try {
+            InputStream is = getContentResolver().openInputStream(uri);
+            if(is == null) return null;
+
+            File tempFile = new File(getExternalCacheDir(), "temp_upload_image.jpg");
+            FileOutputStream fos = new FileOutputStream(tempFile);
+
+            byte[] buffer = new byte[8192];
+            int bytesRead;
+            while ((bytesRead = is.read(buffer)) != -1) {
+                fos.write(buffer, 0, bytesRead);
+            }
+
+            fos.close();
+            is.close();
+            return tempFile;
+        } catch (IOException e) {
+            Log.e("ConvertError", e.getMessage());
+            return null;
+        }
     }
 
     // hanh dong nguoi dung, he thong tu goi
@@ -77,15 +142,15 @@ public class MainActivity extends AppCompatActivity {
         String name = new java.text.SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", java.util.Locale.US)
                 .format(System.currentTimeMillis());
 
-        ContentValues contentValues = new android.content.ContentValues();
-        contentValues.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
+        ContentValues contentValues = new ContentValues();
+        contentValues.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
         // Định dạng file là image/jpeg
-        contentValues.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/jpeg");
+        contentValues.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg");
 
         // Thiết lập file đầu ra
         ImageCapture.OutputFileOptions outputOptions = new ImageCapture.OutputFileOptions.Builder(
                 getContentResolver(),
-                android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                 contentValues).build();
 
         // Thực hiện chụp
@@ -93,7 +158,16 @@ public class MainActivity extends AppCompatActivity {
                 new ImageCapture.OnImageSavedCallback() {
                     @Override
                     public void onImageSaved(@NonNull ImageCapture.OutputFileResults outputFileResults) {
-                        android.widget.Toast.makeText(MainActivity.this, "Chụp ảnh thành công!", android.widget.Toast.LENGTH_SHORT).show();
+                        Toast.makeText(MainActivity.this, "Chụp ảnh thành công!", Toast.LENGTH_SHORT).show();
+
+                        // lấy uri ảnh vừa lưu trong hệ thống máy công cộng
+                        Uri savedUri = outputFileResults.getSavedUri();
+
+                        if(savedUri != null) {
+                            Intent intent = new Intent(MainActivity.this, ResultActivity.class);
+                            intent.putExtra("IMAGE_URI", savedUri.toString());
+                            startActivity(intent);
+                        }
                     }
 
                     @Override

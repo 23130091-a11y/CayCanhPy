@@ -55,4 +55,9 @@ dependencies {
 
     // (Tùy chọn) Dùng các tính năng mở rộng như Portrait, HDR
     implementation("androidx.camera:camera-extensions:${camerax_version}")
+
+    // Retrofit & OkHttp (Để upload file)
+    implementation 'com.squareup.retrofit2:retrofit:2.9.0'
+    implementation 'com.squareup.retrofit2:converter-gson:2.9.0'
+    implementation 'com.squareup.okhttp3:logging-interceptor:4.11.0'
 }
